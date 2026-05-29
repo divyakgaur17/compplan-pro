@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CompPlan Pro — Compensation Plan Simulator</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: rgba(255,255,255,0.06);
+      --panel-2: rgba(255,255,255,0.09);
+      --line: rgba(255,255,255,0.10);
+      --text: #eef2ff;
+      --muted: rgba(238,242,255,0.72);
+      --accent: #8b5cf6;
+      --accent2: #22c55e;
+      --accent3: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --shadow: 0 22px 60px rgba(0,0,0,.30);
+      --radius: 22px;
+      --max: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font: 16px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 800px at 15% 10%, rgba(139,92,246,.22), transparent 45%),
+        radial-gradient(900px 700px at 90% 12%, rgba(56,189,248,.16), transparent 44%),
+        radial-gradient(700px 500px at 80% 85%, rgba(34,197,94,.10), transparent 46%),
+        linear-gradient(180deg, #050816, #08111f 36%, #050814 100%);
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    .wrap { width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(18px);
+      background: rgba(5,8,22,.72);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .topbar .inner {
+      display:flex; justify-content:space-between; align-items:center; gap:14px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand { display:flex; align-items:center; gap:12px; font-weight: 800; letter-spacing:-.04em; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 14px; display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 12px 28px rgba(139,92,246,.35);
+    }
+    .pill {
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,.08);
+      font-size: 13px;
+    }
+    .hero { padding: 28px 0 12px; }
+    .grid { display:grid; gap: 18px; }
+    .hero-grid { grid-template-columns: 1.15fr .85fr; align-items: stretch; }
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .hero-copy { padding: 28px; }
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(38px, 5vw, 64px);
+      line-height: .96;
+      letter-spacing:-.06em;
+    }
+    .lede { color: var(--muted); font-size: 18px; max-width: 66ch; }
+    .cta-row { display:flex; flex-wrap:wrap; gap: 12px; margin-top: 22px; }
+    .btn {
+      border: 0; cursor: pointer; border-radius: 999px;
+      padding: 12px 16px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, var(--accent), #5b7cfa);
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.secondary { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.10); }
+    .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.12); }
+    .stats { margin-top: 24px; display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .stat {
+      padding: 14px; border-radius: 16px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.07);
+    }
+    .stat b { display:block; font-size: 24px; letter-spacing:-.04em; }
+    .stat span { color: rgba(238,242,255,.58); font-size: 13px; }
+    .side { padding: 18px; display:grid; gap: 14px; }
+    .card {
+      padding: 16px; border-radius: 18px;
+      background: rgba(10,15,32,.82);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: #c7d2fe; }
+    .input, select {
+      width: 100%; margin-bottom: 10px;
+      padding: 13px 14px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05); color: var(--text);
+      outline: none;
+    }
+    .input:focus, select:focus {
+      border-color: rgba(56,189,248,.7);
+      box-shadow: 0 0 0 4px rgba(56,189,248,.12);
+    }
+    .small { color: var(--muted); font-size: 14px; }
+    section { padding: 16px 0 18px; }
+    .head { margin-bottom: 12px; }
+    .head h2 { margin:0; font-size: clamp(24px, 3vw, 34px); letter-spacing:-.04em; }
+    .head p { margin: 6px 0 0; color: var(--muted); max-width: 75ch; }
+    .three { grid-template-columns: repeat(3, 1fr); }
+    .feature { padding: 18px; }
+    .feature .icon {
+      width: 44px; height: 44px; border-radius: 16px; display:grid; place-items:center;
+      margin-bottom: 12px;
+      background: rgba(139,92,246,.16);
+      border: 1px solid rgba(139,92,246,.25);
+      font-size: 20px;
+    }
+    .feature h3 { margin: 0 0 8px; }
+    .feature p { margin:0; color: var(--muted); }
+    .two-col { grid-template-columns: .95fr 1.05fr; }
+    .panel-pad { padding: 18px; }
+    .list { display:grid; gap: 10px; }
+    .metric {
+      display:flex; justify-content:space-between; align-items:center; gap: 12px;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.07);
+    }
+    .metric small { display:block; color: rgba(238,242,255,.56); }
+    .big-number { font-size: 28px; font-weight: 800; letter-spacing:-.05em; }
+    .meter { height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow:hidden; }
+    .meter i { display:block; height:100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent3), var(--accent2), #a78bfa); }
+    .table { width:100%; border-collapse: collapse; }
+    .table th, .table td {
+      padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,.08);
+      text-align:left; vertical-align: top;
+    }
+    .table th {
+      font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+      color: rgba(238,242,255,.65);
+    }
+    .tag {
+      display:inline-flex; padding: 6px 10px; border-radius: 999px;
+      font-size: 12px; font-weight:700;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.08);
+    }
+    .tag.good { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.18); color: #bff4cd; }
+    .tag.warn { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.18); color: #fde3ab; }
+    .tag.bad { background: rgba(251,113,133,.14); border-color: rgba(251,113,133,.18); color: #ffd0d9; }
+    .note {
+      padding: 14px 16px; border-radius: 16px;
+      background: rgba(245,158,11,.10);
+      border: 1px solid rgba(245,158,11,.16);
+      color: #ffe9be;
+    }
+    .note strong { color: #fff3d4; }
+    .footer { padding: 20px 0 34px; color: rgba(238,242,255,.54); }
+    .footer .panel {
+      padding: 16px 18px; display:flex; justify-content:space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .kpis { display:flex; gap: 10px; flex-wrap: wrap; }
+    .kpi { padding: 8px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+    .muted { color: var(--muted); }
+    @media (max-width: 940px) {
+      .hero-grid, .three, .two-col, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap inner">
+      <div class="brand"><div class="logo">C</div> CompPlan Pro</div>
+      <div class="pill">Local demo • Compensation calculator • No real payouts</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="grid hero-grid">
+        <div class="panel hero-copy">
+          <span class="pill">⚡ MLM-style compensation plan simulator</span>
+          <h1>Track packages, ranks, commissions, and weekly rewards.</h1>
+          <p class="lede">
+            This demo is based on the plan you shared: <strong>$300+ direct 10%</strong>, <strong>5% welcome bonus</strong>,
+            and <strong>$1000+</strong> rank levels from R1 to R7. It calculates eligibility and shows the payout summary in the browser.
+          </p>
+          <div class="cta-row">
+            <button class="btn" id="scrollCalc">Open calculator</button>
+            <button class="btn secondary" id="loadSample">Load sample plan</button>
+            <button class="btn ghost" id="copyPathBtn">Copy local file path</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="currentPackage">$0</b><span>package value entered</span></div>
+            <div class="stat"><b id="currentRank">—</b><span>current rank</span></div>
+            <div class="stat"><b id="estimatedWeekly">$0</b><span>estimated weekly salary</span></div>
+          </div>
+        </div>
+
+        <aside class="panel side" id="calcPanel">
+          <div class="card">
+            <h3>Inputs</h3>
+            <input class="input" id="nameInput" placeholder="Member name" value="Ra's al Ghul" />
+            <input class="input" id="packageInput" type="number" min="0" step="1" value="1000" placeholder="Package amount ($)" />
+            <input class="input" id="directInput" type="number" min="0" step="1" value="5" placeholder="Direct people" />
+            <input class="input" id="directR1Input" type="number" min="0" step="1" value="2" placeholder="Direct R1 count" />
+            <input class="input" id="teamInput" type="number" min="0" step="1" value="30" placeholder="Total team size" />
+            <button class="btn" id="calculateBtn" style="width:100%">Calculate rewards</button>
+            <p class="small" id="statusText" style="margin:10px 0 0">Ready.</p>
+          </div>
+          <div class="card">
+            <h3>Plan status</h3>
+            <div class="metric"><div><strong>Package rule</strong><small>Direct commission + welcome bonus</small></div><div><strong id="packageRule">Inactive</strong></div></div>
+            <div class="metric"><div><strong>Rank rule</strong><small>$1000+ rank ladder</small></div><div><strong id="rankRule">Locked</strong></div></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>How the plan works</h2>
+        <p>Use the inputs to see the money flow. The app calculates what qualifies right now and what rank comes next.</p>
+      </div>
+      <div class="grid three">
+        <article class="panel feature">
+          <div class="icon">1</div>
+          <h3>Package commission</h3>
+          <p>For any package above $300: direct commission = 10% and welcome bonus = 5%.</p>
+        </article>
+        <article class="panel feature">
+          <div class="icon">2</div>
+          <h3>Rank ladder</h3>
+          <p>At $1000+, the system checks direct R1 count and total team size to assign R1–R7.</p>
+        </article>
+        <article class="panel feature">
+          <div class="icon">3</div>
+          <h3>Weekly salary</h3>
+          <p>The current rank unlocks a weekly salary value, plus an optional one-time reward.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>Live payout summary</h2>
+        <p>This panel updates when you change the package or team numbers.</p>
+      </div>
+      <div class="grid two-col">
+        <div class="panel panel-pad">
+          <div class="list">
+            <div class="metric">
+              <div><strong>Direct commission</strong><small>10% when package is above $300</small></div>
+              <div class="big-number" id="directCommission">$0</div>
+            </div>
+            <div class="metric">
+              <div><strong>Welcome bonus</strong><small>5% when package is above $300</small></div>
+              <div class="big-number" id="welcomeBonus">$0</div>
+            </div>
+            <div class="metric">
+              <div><strong>Rank reward</strong><small>One-time reward for the highest rank reached</small></div>
+              <div class="big-number" id="rankReward">$0</div>
+            </div>
+            <div class="metric">
+              <div><strong>Weekly salary</strong><small>Recurring rank salary</small></div>
+              <div class="big-number" id="weeklySalary">$0</div>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <div class="meter"><i id="progressBar" style="width:0%"></i></div>
+            <p class="small" id="progressText" style="margin:8px 0 0">0% to next rank.</p>
+          </div>
+        </div>
+
+        <div class="panel panel-pad">
+          <div class="list">
+            <div class="metric"><div><strong>Current rank</strong><small>Based on your direct R1/team size inputs</small></div><div class="tag warn" id="rankBadge">Locked</div></div>
+            <div class="metric"><div><strong>Next milestone</strong><small>What you need next</small></div><div id="nextMilestone" class="muted">$1000+ and more team growth</div></div>
+            <div class="metric"><div><strong>Estimated total</strong><small>Direct commission + welcome bonus + rank reward</small></div><div class="big-number" id="totalNow">$0</div></div>
+          </div>
+          <div class="note" style="margin-top:14px;">
+            <strong>Note:</strong> Rank rewards are shown exactly from the values you provided. If R7 should be different, I can update it.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>Rank ladder</h2>
+        <p>Eligibility is checked from top to bottom so the highest satisfied rank becomes the current rank.</p>
+      </div>
+      <div class="panel panel-pad">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Condition</th>
+              <th>One-time reward</th>
+              <th>Weekly salary</th>
+            </tr>
+          </thead>
+          <tbody id="rankRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>Plan notes</h2>
+        <p>These are the assumptions used in the simulator.</p>
+      </div>
+      <div class="panel panel-pad">
+        <div class="grid three">
+          <div class="card" style="margin:0;">
+            <h3>Package rules</h3>
+            <p class="small">Above $300 → 10% direct commission + 5% welcome bonus.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3>Rank unlocking</h3>
+            <p class="small">At $1000+, the rank ladder starts at R1 and moves upward based on team criteria.</p>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3>Demo only</h3>
+            <p class="small">This is a browser-based simulator, not a real payout system or legal advice.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <div class="panel">
+      <div>
+        <div class="brand" style="margin-bottom: 6px;"><div class="logo">C</div> CompPlan Pro</div>
+        <div class="muted">Local compensation-plan simulator for quick testing and presentation.</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi">Static HTML</div>
+        <div class="kpi">LocalStorage-free</div>
+        <div class="kpi">Open in browser</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const plan = {
+      packageThreshold: 300,
+      directCommissionRate: 0.10,
+      welcomeBonusRate: 0.05,
+      rankUnlock: 1000,
+      ranks: [
+        { rank: 'R1', direct: 5, directR1: 0, team: 0, reward: 100, weekly: 20 },
+        { rank: 'R2', direct: 0, directR1: 2, team: 30, reward: 300, weekly: 100 },
+        { rank: 'R3', direct: 0, directR1: 3, team: 130, reward: 700, weekly: 350 },
+        { rank: 'R4', direct: 0, directR1: 4, team: 500, reward: 2000, weekly: 900 },
+        { rank: 'R5', direct: 0, directR1: 5, team: 1000, reward: 5000, weekly: 1800 },
+        { rank: 'R6', direct: 0, directR1: 6, team: 2000, reward: 10000, weekly: 3750 },
+        { rank: 'R7', direct: 0, directR1: 7, team: 5000, reward: 2000, weekly: 7500 },
+      ]
+    };
+
+    const els = {
+      name: document.getElementById('nameInput'),
+      pkg: document.getElementById('packageInput'),
+      direct: document.getElementById('directInput'),
+      directR1: document.getElementById('directR1Input'),
+      team: document.getElementById('teamInput'),
+      calculateBtn: document.getElementById('calculateBtn'),
+      loadSample: document.getElementById('loadSample'),
+      scrollCalc: document.getElementById('scrollCalc'),
+      copyPathBtn: document.getElementById('copyPathBtn'),
+      statusText: document.getElementById('statusText'),
+      packageRule: document.getElementById('packageRule'),
+      rankRule: document.getElementById('rankRule'),
+      currentPackage: document.getElementById('currentPackage'),
+      currentRank: document.getElementById('currentRank'),
+      estimatedWeekly: document.getElementById('estimatedWeekly'),
+      directCommission: document.getElementById('directCommission'),
+      welcomeBonus: document.getElementById('welcomeBonus'),
+      rankReward: document.getElementById('rankReward'),
+      weeklySalary: document.getElementById('weeklySalary'),
+      rankBadge: document.getElementById('rankBadge'),
+      nextMilestone: document.getElementById('nextMilestone'),
+      totalNow: document.getElementById('totalNow'),
+      progressBar: document.getElementById('progressBar'),
+      progressText: document.getElementById('progressText'),
+      rankRows: document.getElementById('rankRows'),
+    };
+
+    function money(n) {
+      const v = Number(n || 0);
+      return '$' + v.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    }
+
+    function safeNum(value) {
+      const n = Number(value);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function highestRank(inputs) {
+      const { pkg, direct, directR1, team } = inputs;
+      if (pkg < plan.rankUnlock) return null;
+      let hit = null;
+      for (const r of plan.ranks) {
+        const okDirect = r.direct ? direct >= r.direct : true;
+        const okR1 = r.directR1 ? directR1 >= r.directR1 : true;
+        const okTeam = r.team ? team >= r.team : true;
+        if (okDirect && okR1 && okTeam) hit = r;
+      }
+      return hit;
+    }
+
+    function completionForRank(r, inputs) {
+      const ratios = [];
+      if (r.direct) ratios.push(Math.min(inputs.direct / r.direct, 1));
+      if (r.directR1) ratios.push(Math.min(inputs.directR1 / r.directR1, 1));
+      if (r.team) ratios.push(Math.min(inputs.team / r.team, 1));
+      if (!ratios.length) return 100;
+      return Math.round((ratios.reduce((sum, n) => sum + n, 0) / ratios.length) * 100);
+    }
+
+    function nextRank(inputs) {
+      const { pkg, direct, directR1, team } = inputs;
+      if (pkg < plan.rankUnlock) {
+        return { text: 'Unlock rank ladder at $1000 package', progress: Math.min(99, Math.round((pkg / plan.rankUnlock) * 100)) };
+      }
+      for (const r of plan.ranks) {
+        const okDirect = r.direct ? direct >= r.direct : true;
+        const okR1 = r.directR1 ? directR1 >= r.directR1 : true;
+        const okTeam = r.team ? team >= r.team : true;
+        if (!(okDirect && okR1 && okTeam)) {
+          const needed = [];
+          if (r.direct && direct < r.direct) needed.push(`${r.direct - direct} more direct people`);
+          if (r.directR1 && directR1 < r.directR1) needed.push(`${r.directR1 - directR1} more direct R1`);
+          if (r.team && team < r.team) needed.push(`${r.team - team} more team members`);
+          return { text: `Next: ${r.rank} — ${needed.join(', ') || 'meet the rank criteria'}`, progress: completionForRank(r, inputs) };
+        }
+      }
+      return { text: 'Top rank reached', progress: 100 };
+    }
+
+    function renderRankRows() {
+      els.rankRows.innerHTML = plan.ranks.map(r => `
+        <tr>
+          <td><strong>${r.rank}</strong></td>
+          <td>${r.rank === 'R1'
+            ? `5 direct people`
+            : `${r.directR1} direct R1${r.directR1 > 1 ? 's' : ''}, total team size ${r.team}`}</td>
+          <td>${money(r.reward)}</td>
+          <td>${money(r.weekly)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function calculate() {
+      const pkg = safeNum(els.pkg.value);
+      const direct = safeNum(els.direct.value);
+      const directR1 = safeNum(els.directR1.value);
+      const team = safeNum(els.team.value);
+      const name = els.name.value.trim() || 'Member';
+
+      const directCommission = pkg > plan.packageThreshold ? pkg * plan.directCommissionRate : 0;
+      const welcomeBonus = pkg > plan.packageThreshold ? pkg * plan.welcomeBonusRate : 0;
+      const rank = highestRank({ pkg, direct, directR1, team });
+      const weekly = rank ? rank.weekly : 0;
+      const rankReward = rank ? rank.reward : 0;
+      const total = directCommission + welcomeBonus + rankReward;
+      const next = nextRank({ pkg, direct, directR1, team });
+
+      els.currentPackage.textContent = money(pkg);
+      els.currentRank.textContent = rank ? rank.rank : (pkg >= plan.rankUnlock ? 'R1 pending' : 'Locked');
+      els.estimatedWeekly.textContent = money(weekly);
+      els.directCommission.textContent = money(directCommission);
+      els.welcomeBonus.textContent = money(welcomeBonus);
+      els.rankReward.textContent = money(rankReward);
+      els.weeklySalary.textContent = money(weekly);
+      els.totalNow.textContent = money(total);
+      els.nextMilestone.textContent = next.text;
+      els.progressBar.style.width = Math.max(0, Math.min(100, next.progress)) + '%';
+      els.progressText.textContent = `${Math.max(0, Math.min(100, next.progress))}% toward the next visible milestone.`;
+
+      els.packageRule.textContent = pkg > plan.packageThreshold ? 'Active' : 'Inactive';
+      els.rankRule.textContent = pkg >= plan.rankUnlock ? 'Unlocked' : 'Locked';
+      els.rankBadge.textContent = rank ? rank.rank : (pkg >= plan.rankUnlock ? 'Eligible' : 'Locked');
+      els.rankBadge.className = 'tag ' + (rank ? 'good' : (pkg >= plan.rankUnlock ? 'warn' : 'bad'));
+      els.statusText.textContent = `${name} • Package ${money(pkg)} • Direct ${direct} • Direct R1 ${directR1} • Team ${team}`;
+    }
+
+    function loadSample() {
+      els.name.value = "Ra's al Ghul";
+      els.pkg.value = 1000;
+      els.direct.value = 5;
+      els.directR1.value = 2;
+      els.team.value = 30;
+      calculate();
+    }
+
+    document.getElementById('calculateBtn').addEventListener('click', calculate);
+    document.getElementById('loadSample').addEventListener('click', loadSample);
+    document.getElementById('scrollCalc').addEventListener('click', () => {
+      document.getElementById('calcPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.getElementById('copyPathBtn').addEventListener('click', async () => {
+      const path = '/home/ubuntu/projects/viral-connect-demo/index.html';
+      try {
+        await navigator.clipboard.writeText(path);
+        els.statusText.textContent = 'Local file path copied to clipboard.';
+        document.getElementById('copyPathBtn').textContent = 'Copied';
+        setTimeout(() => document.getElementById('copyPathBtn').textContent = 'Copy local file path', 1200);
+      } catch {
+        els.statusText.textContent = `Local file path: ${path}`;
+      }
+    });
+
+    for (const el of [els.pkg, els.direct, els.directR1, els.team, els.name]) {
+      el.addEventListener('input', calculate);
+    }
+
+    renderRankRows();
+    calculate();
+  </script>
+</body>
+</html>
